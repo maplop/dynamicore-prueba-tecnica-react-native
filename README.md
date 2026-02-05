@@ -1,50 +1,141 @@
-# Welcome to your Expo app 👋
+# Dynamicore React Native — Prueba técnica
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicación móvil multiplataforma (Android, iOS, Web) desarrollada como prueba técnica para **DynamiCore**. Incluye una pantalla de lista (Home) y una pantalla de mapa con ubicación actual.
 
-## Get started
+---
 
-1. Install dependencies
+## Contenido
+
+- [Descripción](#descripción)
+- [Qué se hizo](#qué-se-hizo)
+- [Tecnologías utilizadas](#tecnologías-utilizadas)
+- [Requisitos](#requisitos)
+- [Instalación](#instalación)
+- [Ejecución](#ejecución)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Licencia](#licencia)
+
+---
+
+## Descripción
+
+La app está basada en una plantilla **Expo** con **Expo Router** (enrutamiento por archivos). Sobre esa base se implementaron:
+
+1. **Pantalla Home**: lista de elementos que el usuario puede agregar desde un campo de texto, con soporte para tema claro/oscuro y teclado adaptable.
+2. **Pantalla Mapa**: muestra un mapa centrado en la ubicación actual del usuario, con solicitud de permisos de ubicación y manejo de errores.
+
+La pestaña "Explore" del template se mantiene en el código pero está oculta en la barra de tabs.
+
+---
+
+## Qué se hizo
+
+### 1. Pantalla Home (`app/(tabs)/index.tsx`)
+
+- **Lista dinámica**: estado local con `useState` para un array de ítems (`id`, `text`).
+- **Formulario**: `TextInput` + botón "Agregar"; al agregar se hace trim del texto y se limpia el input.
+- **Tema**: uso de `useThemeColor` para fondo, tint, icono y texto, de modo que la pantalla respete modo claro/oscuro.
+- **Teclado**: `KeyboardAvoidingView` con `behavior` según plataforma (iOS: `padding`, Android: `height`) para que el teclado no tape el input.
+- **Lista vacía**: mensaje cuando no hay elementos; lista con `FlatList` y estilos para ítems y contenedor.
+
+### 2. Pantalla Mapa (`app/(tabs)/map.tsx`)
+
+- **Permisos**: al montar la pantalla se pide permiso de ubicación en primer plano con `expo-location`.
+- **Ubicación**: se obtiene la posición actual con `getCurrentPositionAsync` (precisión `Balanced`).
+- **Estados**: carga (`loading`), error (permiso denegado o fallo al obtener ubicación) y éxito con coordenadas.
+- **UI**: durante la carga se muestra un `ActivityIndicator`; en error, un mensaje; en éxito, un `MapView` centrado en la ubicación con `Marker` y `showsUserLocation` / `showsMyLocationButton`.
+
+### 3. Navegación por tabs (`app/(tabs)/_layout.tsx`)
+
+- **Tabs visibles**: "Home" (ícono casa) y "Mapa" (ícono mapa).
+- **Explore**: pantalla existente del template con `href: null` para no mostrarla en la barra.
+- **Tema**: color de la tab activa según `useColorScheme` y `Colors` del tema.
+- **Iconos**: `IconSymbol` (SF Symbols en iOS) para Home y Mapa; feedback háptico con `HapticTab`.
+
+---
+
+## Tecnologías utilizadas
+
+| Tecnología | Uso |
+|------------|-----|
+| **React** 19.x | UI y estado |
+| **React Native** 0.81.x | Componentes nativos y layout |
+| **Expo** ~54 | SDK, build y herramientas (Expo Go, dev client) |
+| **Expo Router** ~6 | Enrutamiento basado en archivos (`app/`) |
+| **TypeScript** ~5.9 | Tipado estático |
+| **expo-location** | Permisos y obtención de ubicación |
+| **react-native-maps** | Mapa y marcador de ubicación |
+| **react-native-safe-area-context** | SafeAreaView para notch/barra de estado |
+| **@react-navigation/native** + **bottom-tabs** | Navegación y tabs |
+| **expo-haptics** | Feedback háptico en tabs (HapticTab) |
+| **expo-symbols** | Iconos SF Symbols en iOS (IconSymbol) |
+
+---
+
+## Requisitos
+
+- **Node.js** 18+ (recomendado LTS)
+- **npm** o **yarn**
+- Para **Android**: Android Studio y emulador o dispositivo con USB debugging
+- Para **iOS**: Xcode y simulador (solo en macOS)
+- Para **Expo Go**: app [Expo Go](https://expo.dev/go) en el dispositivo
+
+---
+
+## Instalación
+
+1. Clonar el repositorio (o descomprimir el código de la prueba).
+
+2. Instalar dependencias:
 
    ```bash
    npm install
    ```
 
-2. Start the app
+3. (Opcional) Si usas **Expo Go**, no hace falta instalar nada más. Para builds nativos o módulos que no soporta Expo Go (por ejemplo ciertas configuraciones de `react-native-maps`), necesitarías un [development build](https://docs.expo.dev/develop/development-builds/introduction/).
 
-   ```bash
-   npx expo start
-   ```
+---
 
-In the output, you'll find options to open the app in a
+## Ejecución
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- Iniciar el servidor de desarrollo:
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+  ```bash
+  npx expo start
+  ```
 
-## Get a fresh project
+- Luego:
+  - **Android**: `npm run android` o pulsar `a` en la terminal.
+  - **iOS**: `npm run ios` o pulsar `i` en la terminal (solo macOS).
+  - **Web**: `npm run web` o pulsar `w` en la terminal.
+  - **Expo Go**: escanear el código QR con la app Expo Go.
 
-When you're ready, run:
+---
 
-```bash
-npm run reset-project
+## Estructura del proyecto
+
+```
+app/
+  _layout.tsx          # Layout raíz: tema y Stack (tabs + modal)
+  (tabs)/
+    _layout.tsx        # Tabs: Home, Explore (oculta), Mapa
+    index.tsx          # Pantalla Home (lista)
+    map.tsx            # Pantalla Mapa (ubicación actual)
+    explore.tsx        # Pantalla Explore (template, oculta en tabs)
+  modal.tsx            # Modal de ejemplo
+components/            # Componentes reutilizables (ThemedText, ThemedView, etc.)
+constants/theme.ts     # Colores y fuentes por tema
+hooks/                 # useColorScheme, useThemeColor
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Los archivos principales de la prueba son:
 
-## Learn more
+- `app/(tabs)/index.tsx` — lógica y UI de la lista en Home.
+- `app/(tabs)/map.tsx` — permisos, ubicación y mapa.
+- `app/(tabs)/_layout.tsx` — configuración de las tabs (Home y Mapa visibles).
 
-To learn more about developing your project with Expo, look at the following resources:
+---
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Licencia
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Proyecto de prueba técnica. Uso según criterios de DynamiCore.

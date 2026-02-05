@@ -1,98 +1,180 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+/**
+ * Pantalla principal (Home): lista de elementos que el usuario puede agregar.
+ * Respeta tema claro/oscuro y usa teclado adaptable en iOS/Android.
+ */
+import { useState } from 'react';
+import {
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { useThemeColor } from '@/hooks/use-theme-color';
+
+/** Elemento de la lista: id único y texto mostrado */
+type ListItem = {
+  id: string;
+  text: string;
+};
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [items, setItems] = useState<ListItem[]>([]);
+  const [inputText, setInputText] = useState('');
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  // Colores del tema actual (claro/oscuro) para inputs, botones y fondo
+  const backgroundColor = useThemeColor({}, 'background');
+  const tintColor = useThemeColor({}, 'tint');
+  const iconColor = useThemeColor({}, 'icon');
+  const textColor = useThemeColor({}, 'text');
+
+  /** Añade un elemento si el texto no está vacío y limpia el input */
+  const handleAddItem = () => {
+    const trimmedText = inputText.trim();
+    if (trimmedText) {
+      setItems((prev) => [
+        ...prev,
+        { id: Date.now().toString(), text: trimmedText },
+      ]);
+      setInputText('');
+    }
+  };
+
+  /** Renderiza cada ítem de la lista con borde según el tema */
+  const renderItem = ({ item }: { item: ListItem }) => (
+    <ThemedView
+      style={[
+        styles.listItem,
+        { borderColor: iconColor + '30' },
+      ]}>
+      <ThemedText>{item.text}</ThemedText>
+    </ThemedView>
+  );
+
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor }]} edges={['top']}>
+      {/* En iOS usa padding, en Android height para que el teclado no tape el input */}
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}>
+        <ThemedView style={styles.header}>
+          <ThemedText type="title">Mi Lista</ThemedText>
+          <ThemedText type="default" style={styles.subtitle}>
+            {items.length} elemento{items.length !== 1 ? 's' : ''}
+          </ThemedText>
+        </ThemedView>
+
+        <ThemedView style={styles.form}>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: iconColor + '15',
+                color: textColor,
+                borderColor: iconColor + '50',
+              },
+            ]}
+            placeholder="Escribe un nuevo elemento..."
+            placeholderTextColor={iconColor + '99'}
+            value={inputText}
+            onChangeText={setInputText}
+            onSubmitEditing={handleAddItem}
+            returnKeyType="done"
+          />
+          <TouchableOpacity
+            style={[styles.button, { backgroundColor: tintColor }]}
+            onPress={handleAddItem}
+            activeOpacity={0.8}>
+            <ThemedText
+              lightColor="#fff"
+              darkColor="#111"
+              style={styles.buttonText}>
+              Agregar
+            </ThemedText>
+          </TouchableOpacity>
+        </ThemedView>
+
+        <FlatList
+          data={items}
+          renderItem={renderItem}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={[
+            styles.list,
+            items.length === 0 && styles.emptyList,
+          ]}
+          ListEmptyComponent={
+            <ThemedText style={styles.emptyText}>
+              No hay elementos. ¡Agrega uno arriba!
+            </ThemedText>
+          }
+        />
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
+  container: {
+    flex: 1,
+  },
+  keyboardView: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 16,
+  },
+  subtitle: {
+    marginTop: 4,
+    opacity: 0.7,
+  },
+  form: {
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    gap: 12,
+  },
+  input: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 16,
+  },
+  button: {
+    paddingVertical: 14,
+    borderRadius: 12,
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
   },
-  stepContainer: {
-    gap: 8,
+  buttonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  list: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    paddingBottom: 40,
+  },
+  emptyList: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  emptyText: {
+    textAlign: 'center',
+    opacity: 0.6,
+  },
+  listItem: {
+    padding: 16,
+    borderRadius: 12,
     marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+    borderWidth: 1,
   },
 });
